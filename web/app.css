@@ -41,7 +41,8 @@ html, body {
   gap: 16px;
 }
 
-.hero .btn {
+.hero .btn,
+.actions .btn {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -65,6 +66,11 @@ html, body {
   line-height: 1.5;
   word-break: break-all;
   color: var(--text);
+}
+
+.uart-live-panel {
+  min-height: 420px;
+  max-height: 70vh;
 }
 
 .log-panel {

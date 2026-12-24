@@ -42,8 +42,9 @@ def proxy_service(method: str, path: str, payload: Dict[str, Any] = None) -> Dic
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
     request = Request(_service_url(path), data=data, headers=headers, method=method)
+    timeout = 10 if path.startswith("/api/logger/live") else 3
     try:
-        with urlopen(request, timeout=3) as response:
+        with urlopen(request, timeout=timeout) as response:
             body = response.read().decode("utf-8")
             return json.loads(body) if body else {"ok": True}
     except HTTPError as exc:
@@ -69,7 +70,7 @@ class GuiHandler(BaseHTTPRequestHandler):
             write_service_log("web", "收到 API 调用: %s %s" % (self.command, path))
 
     def do_GET(self) -> None:
-        path, _query = split_path(self)
+        path, query = split_path(self)
         self._log_api(path)
         try:
             if path == "/api/gui/service":
@@ -84,7 +85,8 @@ class GuiHandler(BaseHTTPRequestHandler):
                 send_json(self, 200, payload)
                 return
             if path.startswith("/api/"):
-                result = proxy_service("GET", path)
+                target = path + (("?" + query) if query else "")
+                result = proxy_service("GET", target)
                 status = int(result.pop("http_status", 200 if result.get("ok") else 503))
                 send_json(self, status, result)
                 return

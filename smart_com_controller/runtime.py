@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional
 
 from .config import load_config, port_by_role, save_config
 from .log_writer import LogWriter
+from .uart_live import UartLiveBuffer
 from .relay_protocol import (
     OP_CLOSE,
     OP_CLOSE_FEEDBACK,
@@ -27,7 +28,8 @@ class ServiceRuntime:
         self._lock = threading.RLock()
         self._relay_lock = threading.Lock()
         self.config = load_config()
-        self.logger = LogWriter()
+        self.live = UartLiveBuffer()
+        self.logger = LogWriter(on_line=self.live.append)
         self._relay_serial = None
         self._log_serial = None
         self._status = {
@@ -171,6 +173,9 @@ class ServiceRuntime:
             self.config["logger"]["custom_path"] = current
             save_config(self.config)
             return {"ok": True, "path": current, "mode": "custom"}
+
+    def live_lines(self, after: int = 0) -> Dict[str, Any]:
+        return self.live.snapshot(after)
 
     def restore_default_log_file(self) -> Dict[str, Any]:
         with self._lock:

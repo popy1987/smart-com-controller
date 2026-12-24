@@ -279,6 +279,7 @@ function recordButton(name) {
 function bind() {
   $("btn-service-logs").addEventListener("click", () => recordButton("本服务日志"));
   $("btn-help").addEventListener("click", () => recordButton("帮助"));
+  $("btn-uart-live").addEventListener("click", () => recordButton("查看 UART 实时内容"));
   $("relay-device").addEventListener("change", () => {
     $("relay-meta").textContent = portMeta($("relay-device").value);
   });

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UART 实时内容 - Smart COM Controller</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="eyebrow">UART 回传</p>
+      <h1>UART 实时内容</h1>
+      <p class="lead">这里显示正在接收的 UART 内容。页面只保留最近的显示缓冲，不影响这些内容继续写入 UART 日志文件。页面大约每 1 秒刷新一次，并自动滚到最新一行。向上翻看时会暂停跟随。</p>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>显示缓冲</h2>
+          <p class="muted" id="uart-live-meta">正在读取...</p>
+        </div>
+        <div class="status" id="uart-follow">
+          <span class="dot"></span>
+          <span>正在跟随最新内容</span>
+        </div>
+      </div>
+      <pre class="log-panel uart-live-panel" id="uart-live">正在读取...</pre>
+    </section>
+  </main>
+  <script>
+    const LIMIT = 1024 * 100;
+    const panel = document.getElementById("uart-live");
+    const meta = document.getElementById("uart-live-meta");
+    const followStatus = document.getElementById("uart-follow");
+    let lines = [];
+    let next = 0;
+    let follow = true;
+
+    function isNearBottom() {
+      return panel.scrollHeight - panel.scrollTop - panel.clientHeight < 28;
+    }
+
+    function setFollow(value) {
+      follow = value;
+      followStatus.className = "status" + (follow ? " ok" : " warn");
+      followStatus.querySelector("span:last-child").textContent = follow
+        ? "正在跟随最新内容"
+        : "已暂停跟随，滚回底部后继续";
+    }
+
+    function render(rebuild) {
+      if (!lines.length) {
+        panel.textContent = "等待 UART 数据。页面最多显示 " + LIMIT + " 行，文件仍会完整写入。";
+      } else if (rebuild) {
+        panel.textContent = lines.join("\n");
+      }
+      if (follow) {
+        panel.scrollTop = panel.scrollHeight;
+      }
+    }
+
+    function appendLines(newLines) {
+      if (!newLines.length) {
+        return;
+      }
+      const wasEmpty = lines.length === 0;
+      lines.push.apply(lines, newLines);
+      let rebuild = wasEmpty;
+      if (lines.length > LIMIT) {
+        lines = lines.slice(lines.length - LIMIT);
+        rebuild = true;
+      }
+      if (rebuild) {
+        render(true);
+        return;
+      }
+      panel.appendChild(document.createTextNode((panel.textContent ? "\n" : "") + newLines.join("\n")));
+      if (follow) {
+        panel.scrollTop = panel.scrollHeight;
+      }
+    }
+
+    panel.addEventListener("scroll", () => {
+      setFollow(isNearBottom());
+    });
+
+    async function loadLive() {
+      const response = await fetch("/api/logger/live?after=" + next);
+      const data = await response.json();
+      if (!response.ok || data.ok === false) {
+        throw new Error(data.error || "读取 UART 实时内容失败");
+      }
+      if (data.gap || next === 0) {
+        lines = data.lines || [];
+        next = data.next || 0;
+        render(true);
+      } else {
+        appendLines(data.lines || []);
+        next = data.next || next;
+      }
+      meta.textContent = "页面缓冲 " + (data.buffered || 0) + " / " + (data.limit || LIMIT) + " 行。超出后只丢掉页面上最旧的显示内容，UART 日志文件不受影响。";
+    }
+
+    setFollow(true);
+    loadLive().catch((err) => {
+      panel.textContent = err.message;
+      meta.textContent = err.message;
+    });
+    setInterval(() => {
+      loadLive().catch(() => {});
+    }, 1000);
+  </script>
+</body>
+</html>

@@ -7,6 +7,8 @@ from pathlib import Path
 from smart_com_controller.log_writer import format_timestamp, retention_cutoff as uart_retention_cutoff
 from smart_com_controller.relay_protocol import build_frame, parse_feedback
 from smart_com_controller import service_log
+from smart_com_controller.log_writer import LogWriter
+from smart_com_controller.uart_live import UART_LIVE_LINE_LIMIT, UartLiveBuffer
 from smart_com_controller.service_log import (
     SERVICE_LOG_RETAIN_DAYS,
     ServiceLogFormatter,
@@ -80,6 +82,42 @@ class ServiceLogTests(unittest.TestCase):
         record.msecs = 345
         text = ServiceLogFormatter().format(record)
         self.assertEqual(text, "[PC: 2026:12:24 10:01:02:345] Web 服务已开启")
+
+
+class UartLiveTests(unittest.TestCase):
+    def test_display_limit_matches_requested_buffer(self):
+        self.assertEqual(UART_LIVE_LINE_LIMIT, 1024 * 100)
+
+    def test_buffer_drops_oldest_display_lines_only(self):
+        buffer = UartLiveBuffer(limit=3)
+        for index in range(5):
+            buffer.append("line-%s" % index)
+        snapshot = buffer.snapshot(0)
+        self.assertEqual(snapshot["lines"], ["line-2", "line-3", "line-4"])
+        self.assertEqual(snapshot["buffered"], 3)
+        later = buffer.snapshot(4)
+        self.assertEqual(later["lines"], ["line-4"])
+
+    def test_live_callback_does_not_block_file_write(self):
+        seen = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "uart.log"
+            writer = LogWriter(on_line=seen.append)
+            writer.configure(
+                {
+                    "directory": tmp,
+                    "mode": "custom",
+                    "custom_path": str(path),
+                    "encoding": "utf-8",
+                    "retain_days": 0,
+                }
+            )
+            writer.feed(b"hello uart\n")
+            writer.close()
+            text = path.read_text(encoding="utf-8")
+        self.assertIn("hello uart", text)
+        self.assertEqual(len(seen), 1)
+        self.assertIn("hello uart", seen[0])
 
 
 if __name__ == "__main__":

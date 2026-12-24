@@ -7,7 +7,7 @@ import re
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.log$")
@@ -31,13 +31,14 @@ def retention_cutoff(today: date, retain_days: int) -> Optional[date]:
 
 
 class LogWriter:
-    def __init__(self) -> None:
+    def __init__(self, on_line: Optional[Callable[[str], None]] = None) -> None:
         self._lock = threading.RLock()
         self._config: Dict[str, Any] = {}
         self._buffer = bytearray()
         self._handle = None
         self._current_path: Optional[Path] = None
         self._current_day: Optional[date] = None
+        self._on_line = on_line
 
     def configure(self, logger_cfg: Dict[str, Any]) -> None:
         with self._lock:
@@ -171,6 +172,11 @@ class LogWriter:
             os.fsync(self._handle.fileno())
         except OSError:
             pass
+        if self._on_line is not None:
+            try:
+                self._on_line(line)
+            except Exception:
+                pass
 
     def _flush_partial_locked(self) -> None:
         if not self._buffer:

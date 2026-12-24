@@ -46,6 +46,7 @@
           <tr><td>POST</td><td>/api/relay/channels/{channel}/nc</td><td>将指定通道切到 NC</td></tr>
           <tr><td>GET</td><td>/api/relay/channels/{channel}</td><td>查询指定通道状态</td></tr>
           <tr><td>GET</td><td>/api/logger/file</td><td>查看当前 UART日志文件</td></tr>
+          <tr><td>GET</td><td>/api/logger/live</td><td>读取 UART 实时显示缓冲，不影响日志落盘</td></tr>
           <tr><td>POST</td><td>/api/logger/file</td><td>切换到自定义 UART日志文件</td></tr>
           <tr><td>POST</td><td>/api/logger/file/default</td><td>恢复默认日期 UART日志文件</td></tr>
         </tbody>
@@ -103,6 +104,10 @@
 
       <h3>GET /api/logger/file</h3>
       <pre>curl http://127.0.0.1:18092/api/logger/file</pre>
+
+      <h3>GET /api/logger/live</h3>
+      <p>返回页面显示用的 UART 实时内容。可用 <code>after</code> 只取上次之后的新行。显示缓冲最多保留 <code>1024 × 100</code> 行，超出后丢掉最旧的显示行。这不会改变 UART 日志文件的写入。</p>
+      <pre>curl "http://127.0.0.1:18092/api/logger/live?after=0"</pre>
 
       <h3>POST /api/logger/file</h3>
       <p>切换后，后续完整 UART日志行写入新文件。路径必须是绝对路径，文件按追加方式打开。</p>

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs
 
 from .http_util import error_payload, read_json, send_json, split_path
 from .service_log import write_service_log
@@ -29,6 +30,7 @@ def make_handler(runtime: "ServiceRuntime"):
                 "/api/config",
                 "/api/ports",
                 "/api/logger/file",
+                "/api/logger/live",
             ) and self.command == "GET"
             if client == "gui" and polling:
                 return
@@ -36,7 +38,7 @@ def make_handler(runtime: "ServiceRuntime"):
             write_service_log("controller", "收到%s API 调用: %s %s" % (source, self.command, path))
 
         def do_GET(self) -> None:
-            path, _query = split_path(self)
+            path, query = split_path(self)
             self._log_request(path)
             try:
                 if path == "/api/health":
@@ -54,6 +56,10 @@ def make_handler(runtime: "ServiceRuntime"):
                 if path == "/api/logger/file":
                     status = runtime.status()
                     send_json(self, 200, {"ok": True, **status["logger"]})
+                    return
+                if path == "/api/logger/live":
+                    after_values = parse_qs(query).get("after") or ["0"]
+                    send_json(self, 200, runtime.live_lines(int(after_values[0] or 0)))
                     return
                 match = CHANNEL_RE.match(path)
                 if match and match.group(2) is None:
