@@ -54,6 +54,19 @@ html, body {
   justify-content: flex-end;
 }
 
+.log-path {
+  margin: 0;
+  padding: 12px 14px;
+  background: #f5f5f7;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-all;
+  color: var(--text);
+}
+
 .log-panel {
   min-height: 280px;
   max-height: 420px;

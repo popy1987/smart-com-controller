@@ -18,7 +18,7 @@ from .config import load_config, save_config
 from .http_util import error_payload, read_json, send_bytes, send_json, split_path
 from .paths import WEB_DIR, gui_pid_path, runtime_dir
 from .serial_ports import list_serial_ports
-from .service_log import read_service_log, setup_service_logger, write_service_log
+from .service_log import service_log_snapshot, setup_service_logger, write_service_log
 from . import service_control
 
 
@@ -79,15 +79,9 @@ class GuiHandler(BaseHTTPRequestHandler):
                 send_json(self, 200, self._bootstrap())
                 return
             if path == "/api/gui/service-logs":
-                send_json(
-                    self,
-                    200,
-                    {
-                        "ok": True,
-                        "web": read_service_log("web"),
-                        "controller": read_service_log("controller"),
-                    },
-                )
+                payload = service_log_snapshot()
+                payload["ok"] = True
+                send_json(self, 200, payload)
                 return
             if path.startswith("/api/"):
                 result = proxy_service("GET", path)

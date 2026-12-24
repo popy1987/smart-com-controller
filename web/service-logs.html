@@ -11,14 +11,29 @@
     <header class="hero">
       <p class="eyebrow">本机运行记录</p>
       <h1>本服务日志</h1>
-      <p class="lead">这里记录 Web 和 Controller 的运行过程。系统日志默认保留 30 天，不提供页面配置。UART 回传内容不在这里，那些内容仍写入独立的 UART 日志文件。</p>
+      <p class="lead">这里记录 Web 和 Controller 的运行过程。系统日志按天存放，默认保留 30 天，不提供页面配置。页面大约每 5 秒刷新一次，并自动滚到最新一行。向上翻看时会暂停跟随。UART 回传内容不在这里，那些内容仍写入独立的 UART 日志文件。</p>
     </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>日志文件夹</h2>
+          <p class="muted">Web 与 Controller 的系统日志都放在这个目录，按天分成独立文件。</p>
+        </div>
+      </div>
+      <p class="log-path" id="service-log-dir">正在读取...</p>
+      <p class="muted" id="service-log-files"></p>
+    </section>
 
     <section class="card">
       <div class="card-head">
         <div>
           <h2>Web 日志</h2>
           <p class="muted">记录 Web 开启、页面按钮操作，以及 Web 收到的 API 调用。</p>
+        </div>
+        <div class="status" id="web-follow">
+          <span class="dot"></span>
+          <span>正在跟随最新日志</span>
         </div>
       </div>
       <pre class="log-panel" id="web-log">正在读取...</pre>
@@ -30,23 +45,76 @@
           <h2>Controller 日志</h2>
           <p class="muted">记录 Controller 开启，以及它收到的 API 调用。</p>
         </div>
+        <div class="status" id="controller-follow">
+          <span class="dot"></span>
+          <span>正在跟随最新日志</span>
+        </div>
       </div>
       <pre class="log-panel" id="controller-log">正在读取...</pre>
     </section>
   </main>
   <script>
+    const panels = {
+      web: {
+        node: document.getElementById("web-log"),
+        status: document.getElementById("web-follow"),
+        follow: true,
+      },
+      controller: {
+        node: document.getElementById("controller-log"),
+        status: document.getElementById("controller-follow"),
+        follow: true,
+      },
+    };
+
+    function isNearBottom(node) {
+      return node.scrollHeight - node.scrollTop - node.clientHeight < 28;
+    }
+
+    function setFollow(panel, follow) {
+      panel.follow = follow;
+      panel.status.className = "status" + (follow ? " ok" : " warn");
+      panel.status.querySelector("span:last-child").textContent = follow
+        ? "正在跟随最新日志"
+        : "已暂停跟随，滚回底部后继续";
+    }
+
+    function updatePanel(panel, text, emptyText) {
+      const next = text || emptyText;
+      if (panel.node.textContent !== next) {
+        panel.node.textContent = next;
+      }
+      if (panel.follow) {
+        panel.node.scrollTop = panel.node.scrollHeight;
+      }
+    }
+
+    Object.values(panels).forEach((panel) => {
+      setFollow(panel, true);
+      panel.node.addEventListener("scroll", () => {
+        setFollow(panel, isNearBottom(panel.node));
+      });
+    });
+
     async function loadLogs() {
       const response = await fetch("/api/gui/service-logs");
       const data = await response.json();
-      document.getElementById("web-log").textContent = data.web || "暂无 Web 日志";
-      document.getElementById("controller-log").textContent = data.controller || "暂无 Controller 日志";
+      document.getElementById("service-log-dir").textContent = data.directory || "未知日志文件夹";
+      const files = [data.web_file, data.controller_file].filter(Boolean);
+      document.getElementById("service-log-files").textContent = files.length
+        ? "当天文件：" + files.join("    ")
+        : "";
+      updatePanel(panels.web, data.web, "暂无 Web 日志");
+      updatePanel(panels.controller, data.controller, "暂无 Controller 日志");
     }
+
     loadLogs().catch((err) => {
-      document.getElementById("web-log").textContent = err.message;
+      document.getElementById("service-log-dir").textContent = err.message;
+      panels.web.node.textContent = err.message;
     });
     setInterval(() => {
       loadLogs().catch(() => {});
-    }, 2000);
+    }, 5000);
   </script>
 </body>
 </html>

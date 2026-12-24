@@ -4,13 +4,15 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
-from smart_com_controller.log_writer import format_timestamp, retention_cutoff
+from smart_com_controller.log_writer import format_timestamp, retention_cutoff as uart_retention_cutoff
 from smart_com_controller.relay_protocol import build_frame, parse_feedback
+from smart_com_controller import service_log
 from smart_com_controller.service_log import (
-    SERVICE_LOG_BACKUP_COUNT,
     SERVICE_LOG_RETAIN_DAYS,
     ServiceLogFormatter,
-    ServiceLogHandler,
+    cleanup_service_logs,
+    log_path,
+    retention_cutoff as service_retention_cutoff,
 )
 
 
@@ -33,31 +35,36 @@ class LogRuleTests(unittest.TestCase):
         self.assertEqual(stamp, "[PC: 2026:12:24 10:01:02:345]")
 
     def test_retention_keeps_recent_days(self):
-        cutoff = retention_cutoff(date(2026, 12, 24), 30)
+        cutoff = uart_retention_cutoff(date(2026, 12, 24), 30)
         self.assertEqual(cutoff, date(2026, 11, 25))
-        self.assertIsNone(retention_cutoff(date(2026, 12, 24), 0))
+        self.assertIsNone(uart_retention_cutoff(date(2026, 12, 24), 0))
 
 
 class ServiceLogTests(unittest.TestCase):
     def test_retain_days_are_internal_default(self):
         self.assertEqual(SERVICE_LOG_RETAIN_DAYS, 30)
-        self.assertEqual(SERVICE_LOG_BACKUP_COUNT, 29)
+        self.assertEqual(service_retention_cutoff(date(2026, 12, 24)), date(2026, 11, 25))
 
-    def test_handler_rotates_daily_and_keeps_thirty_days(self):
+    def test_daily_file_name(self):
+        path = log_path("web", date(2026, 12, 24))
+        self.assertEqual(path.name, "web-2026-12-24.log")
+        self.assertEqual(log_path("controller", date(2026, 12, 24)).name, "controller-2026-12-24.log")
+
+    def test_cleanup_deletes_files_older_than_thirty_days(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "web.log"
-            handler = ServiceLogHandler(
-                str(path),
-                when="midnight",
-                interval=1,
-                backupCount=SERVICE_LOG_BACKUP_COUNT,
-                encoding="utf-8",
-            )
+            directory = Path(tmp)
+            keep = directory / "web-2026-11-25.log"
+            drop = directory / "web-2026-11-24.log"
+            keep.write_text("keep\n", encoding="utf-8")
+            drop.write_text("drop\n", encoding="utf-8")
+            original = service_log.log_directory
+            service_log.log_directory = lambda: directory
             try:
-                self.assertEqual(handler.when, "MIDNIGHT")
-                self.assertEqual(handler.backupCount, 29)
+                cleanup_service_logs(date(2026, 12, 24))
             finally:
-                handler.close()
+                service_log.log_directory = original
+            self.assertTrue(keep.exists())
+            self.assertFalse(drop.exists())
 
     def test_formatter_keeps_pc_timestamp(self):
         record = logging.LogRecord(
