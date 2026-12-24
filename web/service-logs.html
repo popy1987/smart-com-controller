@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本服务日志 - Smart COM Controller</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="eyebrow">本机运行记录</p>
+      <h1>本服务日志</h1>
+      <p class="lead">这里记录 Web 和 Controller 的运行过程。系统日志默认保留 30 天，不提供页面配置。UART 回传内容不在这里，那些内容仍写入独立的 UART 日志文件。</p>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Web 日志</h2>
+          <p class="muted">记录 Web 开启、页面按钮操作，以及 Web 收到的 API 调用。</p>
+        </div>
+      </div>
+      <pre class="log-panel" id="web-log">正在读取...</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Controller 日志</h2>
+          <p class="muted">记录 Controller 开启，以及它收到的 API 调用。</p>
+        </div>
+      </div>
+      <pre class="log-panel" id="controller-log">正在读取...</pre>
+    </section>
+  </main>
+  <script>
+    async function loadLogs() {
+      const response = await fetch("/api/gui/service-logs");
+      const data = await response.json();
+      document.getElementById("web-log").textContent = data.web || "暂无 Web 日志";
+      document.getElementById("controller-log").textContent = data.controller || "暂无 Controller 日志";
+    }
+    loadLogs().catch((err) => {
+      document.getElementById("web-log").textContent = err.message;
+    });
+    setInterval(() => {
+      loadLogs().catch(() => {});
+    }, 2000);
+  </script>
+</body>
+</html>

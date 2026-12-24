@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart COM Controller</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow">本机配置</p>
+          <h1>Smart COM Controller</h1>
+        </div>
+        <div class="hero-actions">
+          <a class="btn" id="btn-service-logs" href="/service-logs.html" target="_blank" rel="noopener">本服务日志</a>
+          <a class="btn" id="btn-help" href="/help.html" target="_blank" rel="noopener">帮助</a>
+        </div>
+      </div>
+      <p class="lead">配置继电器与 UART 日志串口。服务停止时，这个页面仍然可以打开。</p>
+    </header>
+
+    <section class="card" id="service-card">
+      <div class="card-head">
+        <div>
+          <h2>系统服务</h2>
+          <p class="muted">API 仅监听 127.0.0.1</p>
+        </div>
+        <div class="status" id="service-status">
+          <span class="dot"></span>
+          <span>正在读取</span>
+        </div>
+      </div>
+      <div class="grid two">
+        <label>
+          监听地址
+          <input type="text" value="127.0.0.1" disabled>
+        </label>
+        <label>
+          API 端口
+          <input type="number" id="http-port" min="1" max="65535">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btn-start" type="button">开启服务</button>
+        <button class="btn" id="btn-stop" type="button">关闭服务</button>
+        <button class="btn" id="btn-restart" type="button">重启服务</button>
+        <button class="btn primary" id="btn-save" type="button">保存配置</button>
+      </div>
+      <p class="message" id="page-message"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>继电器配置</h2>
+          <p class="muted">默认 9600 8N1。动作名使用 NO / NC。</p>
+        </div>
+        <div class="status" id="relay-status">
+          <span class="dot"></span>
+          <span>未连接</span>
+        </div>
+      </div>
+      <div class="grid two">
+        <label>
+          串口
+          <select id="relay-device"></select>
+        </label>
+        <label>
+          波特率
+          <input type="number" id="relay-baud" min="1">
+        </label>
+        <label>
+          数据格式
+          <select id="relay-format">
+            <option value="8N1">8N1</option>
+            <option value="8E1">8E1</option>
+            <option value="8O1">8O1</option>
+            <option value="8N2">8N2</option>
+          </select>
+        </label>
+        <label>
+          通道数
+          <input type="number" id="relay-channels" min="1" max="254">
+        </label>
+        <label>
+          操作通道
+          <input type="number" id="relay-channel" min="1" value="1">
+        </label>
+      </div>
+      <p class="device-meta" id="relay-meta"></p>
+      <div class="actions">
+        <button class="btn primary" id="btn-no" type="button">NO</button>
+        <button class="btn" id="btn-nc" type="button">NC</button>
+        <button class="btn" id="btn-query" type="button">查询</button>
+      </div>
+      <p class="message" id="relay-message"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>UART 日志接收</h2>
+          <p class="muted">默认 115200 8N1。按换行写入 UART 日志文件。</p>
+        </div>
+        <div class="status" id="log-status">
+          <span class="dot"></span>
+          <span>未连接</span>
+        </div>
+      </div>
+      <div class="grid two">
+        <label>
+          串口
+          <select id="log-device"></select>
+        </label>
+        <label>
+          波特率
+          <input type="number" id="log-baud" min="1">
+        </label>
+        <label>
+          数据格式
+          <select id="log-format">
+            <option value="8N1">8N1</option>
+            <option value="8E1">8E1</option>
+            <option value="8O1">8O1</option>
+            <option value="8N2">8N2</option>
+          </select>
+        </label>
+        <label>
+          UART日志保留
+          <select id="retain-days">
+            <option value="0">不删除</option>
+            <option value="30">30 天</option>
+            <option value="14">14 天</option>
+            <option value="7">7 天</option>
+            <option value="1">1 天</option>
+          </select>
+        </label>
+      </div>
+      <p class="device-meta" id="log-meta"></p>
+      <label>
+        当前 UART日志文件路径
+        <input type="text" id="log-current" disabled>
+      </label>
+      <label>
+        切换 UART日志路径
+        <input type="text" id="log-path" placeholder="/xxx/xxx/xxx/2.txt">
+      </label>
+      <div class="actions">
+        <button class="btn primary" id="btn-log-switch" type="button">切换 UART日志文件</button>
+        <button class="btn" id="btn-log-default" type="button">恢复默认 UART日期文件</button>
+      </div>
+      <p class="message" id="log-message"></p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

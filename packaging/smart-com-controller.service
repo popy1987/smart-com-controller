@@ -1,0 +1,18 @@
+[Unit]
+Description=Smart COM Controller
+After=network.target
+
+[Service]
+Type=simple
+User=smartcom
+Group=smartcom
+Environment=SMART_COM_CONFIG=/etc/smart-com-controller/config.json
+Environment=SMART_COM_RUNTIME=/var/lib/smart-com-controller
+Environment=PYTHONPATH=/opt/smart-com-controller
+WorkingDirectory=/opt/smart-com-controller
+ExecStart=/usr/bin/python3 -m smart_com_controller.service
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

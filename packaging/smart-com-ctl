@@ -1,0 +1,5 @@
+#!/bin/sh
+export SMART_COM_CONFIG="${SMART_COM_CONFIG:-/etc/smart-com-controller/config.json}"
+export SMART_COM_RUNTIME="${SMART_COM_RUNTIME:-/var/lib/smart-com-controller}"
+export PYTHONPATH="/opt/smart-com-controller${PYTHONPATH:+:$PYTHONPATH}"
+exec /usr/bin/python3 -m smart_com_controller.ctl "$@"
